@@ -38,23 +38,14 @@ type EnrollOptions struct {
 
 // PasskeyEnrolled reports whether a passkey KEK exists in this database.
 func PasskeyEnrolled() bool {
-	rec, err := getKEKRecord("passkey")
+	rec, err := getKEKRecord(recordPasskey)
 	return err == nil && rec != nil && len(rec.WrappedDEK) > 0
 }
 
 // RevokePasskey deletes the passkey KEK record. The device KEK still unwraps
 // the data key, so no secret is lost.
 func RevokePasskey() error {
-	db, err := openDB()
-	if err != nil {
-		return err
-	}
-
-	tx := db.Call("transaction", storeKEK, "readwrite")
-	store := tx.Call("objectStore", storeKEK)
-	req := store.Call("delete", "passkey")
-	_, err = await.Request(req)
-	return err
+	return deleteKEKRecord(recordPasskey)
 }
 
 // EnrollPasskey registers a passkey as an additional unlock method for this
@@ -111,7 +102,7 @@ func EnrollPasskey(opts EnrollOptions) error {
 	// Unwrap the DEK as *temporarily extractable* so it can be re-wrapped under
 	// the new KEK. This window is unavoidable; nothing else may await between
 	// the unwrap and the wrap, and the extractable handle never escapes here.
-	deviceRec, err := getKEKRecord("device")
+	deviceRec, err := getKEKRecord(recordDevice)
 	if err != nil {
 		return err
 	}
@@ -127,7 +118,7 @@ func EnrollPasskey(opts EnrollOptions) error {
 	}
 
 	return putKEKRecordFull(&KEKRecord{
-		ID:           "passkey",
+		ID:           recordPasskey,
 		Key:          js.Null(), // the passkey KEK is re-derived, never stored
 		WrappedDEK:   arrayBufferToSlice(wrapped),
 		HKDFSalt:     hkdfSalt,
@@ -142,7 +133,7 @@ func EnrollPasskey(opts EnrollOptions) error {
 //
 // Blocks, and must be called from a goroutine started by a user gesture.
 func UnlockWithPasskey() error {
-	rec, err := getKEKRecord("passkey")
+	rec, err := getKEKRecord(recordPasskey)
 	if err != nil || rec == nil || len(rec.HKDFSalt) == 0 || len(rec.CredentialID) == 0 {
 		return ErrPasskeyNotEnrolled
 	}

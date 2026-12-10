@@ -152,12 +152,18 @@ func deleteServiceSecrets(service string) error {
 	return nil
 }
 
+const (
+	recordDevice  = "device"     // the device KEK and the default data key of Set/Get
+	recordPasskey = "passkey"    // the passkey KEK's wrapped copy of that data key
+	recordSealer  = "sealer\x00" // prefix: a Sealer's data key, wrapped by the device KEK (sealer\x00<name>)
+)
+
 type KEKRecord struct {
 	ID         string
 	Key        js.Value
 	WrappedDEK []byte
 	HKDFSalt   []byte
-	// CredentialID and RPID are set on the "passkey" record only: unlocking
+	// CredentialID and RPID are set on the passkey record only: unlocking
 	// needs to name the credential to the authenticator, and the relying party
 	// id is part of that request. The passkey KEK itself is never stored — it
 	// is re-derived from the authenticator's PRF output on every unlock.
@@ -226,5 +232,16 @@ func putKEKRecordFull(rec *KEKRecord) error {
 
 	req := store.Call("put", obj)
 	_, err = await.Request(req)
+	return err
+}
+
+// deleteKEKRecord deletes the key record id; deleting one that is absent is not an error.
+func deleteKEKRecord(id string) error {
+	db, err := openDB()
+	if err != nil {
+		return err
+	}
+	tx := db.Call("transaction", storeKEK, "readwrite")
+	_, err = await.Request(tx.Call("objectStore", storeKEK).Call("delete", id))
 	return err
 }

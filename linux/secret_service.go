@@ -124,7 +124,7 @@ func (svc *SecretService) OpenSession() (*busObject, error) {
 	}
 
 	return &busObject{
-		obj:  svc.Conn.Object(serviceName, sessionPath),
+		obj:  svc.Object(serviceName, sessionPath),
 		path: sessionPath,
 	}, nil
 }
@@ -165,7 +165,7 @@ func (svc *SecretService) GetLoginCollection() *busObject {
 		path = loginCollectionAlias
 	}
 	return &busObject{
-		obj:  svc.Conn.Object(serviceName, path),
+		obj:  svc.Object(serviceName, path),
 		path: path,
 	}
 }
@@ -268,13 +268,13 @@ func (svc *SecretService) handlePrompt(prompt ObjectPath) (bool, dbus.Variant, e
 
 	rule := "type='signal',interface='" + promptInterface +
 		"',path='" + string(prompt) + "'"
-	if err := svc.Conn.AddMatch(rule); err != nil {
+	if err := svc.AddMatch(rule); err != nil {
 		return false, dbus.MakeVariant(""), err
 	}
-	defer func() { _ = svc.Conn.RemoveMatch(rule) }()
+	defer func() { _ = svc.RemoveMatch(rule) }()
 
 	ch := make(chan *dbus.Signal, 8)
-	svc.Conn.Signals(ch)
+	svc.Signals(ch)
 
 	if err := svc.Conn.Object(serviceName, prompt).
 		Call(promptInterface + ".Prompt").Err; err != nil {

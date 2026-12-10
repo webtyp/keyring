@@ -56,10 +56,21 @@ wrapped by one or more key-encryption keys:
 | `passkey` | WebAuthn PRF + biometric | opt-in, `EnrollPasskey` |
 | `recovery` | passphrase | designed, not built |
 
+#### Sealing bytes for one person
+
+One data key per name, wrapped by the device KEK; `DestroySealer` makes everything that key sealed unreadable.
+
+```go
+s, err := browser.OpenSealer("mjosefa-cms-" + userID)
+sealed, err := s.Seal([]byte("motivo de consulta"))
+plain, err := s.Open(sealed)
+err = browser.DestroySealer("mjosefa-cms-" + userID)
+```
+
 Because the key is a non-extractable `CryptoKey`, script running in the origin
 can ask it to decrypt but **cannot read the key material out of the page**.
-That is unreachable from a Go implementation, where any key is bytes in wasm
-linear memory that JS can read — which is why this backend calls WebCrypto
+That is unreachable from a Go implementation, where any key is bytes the page's
+script can reach (goesm JavaScript, or wasm linear memory in a Worker) — which is why this backend calls WebCrypto
 instead of encrypting in Go. Full threat model, including what it does *not*
 protect against: [docs/BROWSER_SECURITY.md](docs/BROWSER_SECURITY.md).
 

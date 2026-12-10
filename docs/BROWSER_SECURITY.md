@@ -23,12 +23,15 @@ vault.
 
 ## Why not `webtyp/crypto`
 
-A key held by Go is a `[]byte` in wasm linear memory, and JS can read the whole
-of that memory (`new Uint8Array(instance.exports.mem.buffer)`). Non-extractable
-key material is therefore unreachable from any Go implementation — not a defect
-of `webtyp/crypto`, a consequence of the wasm memory model. Delegating to
-WebCrypto is what buys the property, and it costs zero bytes of cipher code in
-the binary.
+A key held by Go is a `[]byte` that the page's own code can reach: the page is
+JavaScript compiled by goesm, so the bytes are a typed array in the same realm as
+any injected script (and in a WebAssembly Worker they sit in linear memory, which
+JS reads whole with `new Uint8Array(instance.exports.mem.buffer)`). To survive a
+reload the bytes must also be stored somewhere as bytes. Non-extractable key
+material is therefore unreachable from any Go implementation — not a defect of
+`webtyp/crypto`, a consequence of who holds the bytes. Delegating to WebCrypto is
+what buys the property, it runs natively (AES-NI, constant time), and it costs
+zero bytes of cipher code in the bundle.
 
 ## Key hierarchy — envelope encryption
 
@@ -39,8 +42,11 @@ secret ──AES-GCM──> ciphertext in IndexedDB
                      ↑ wrapped independently by N KEKs:
                      ├── device   non-extractable AES-KW CryptoKey in IndexedDB
                      ├── passkey  WebAuthn PRF → HKDF-SHA256 → AES-KW
-                     └── recovery PBKDF2(passphrase)          [designed, NOT built]
+                     ├── recovery PBKDF2(passphrase)          [designed, NOT built]
+                     └── sealer\x00<name>  one DEK per person, wrapped by the device KEK only
 ```
+
+Sealers are for device copies of server data, so they have no passkey copy and no recovery; losing the key loses only a cache **provided the caller destroys it only when nothing sealed by it is still waiting to reach the server** (an offline queue is not a cache).
 
 Each KEK stores **its own wrapped copy of the same DEK**. Adding or revoking an
 unlock method rewraps one small blob and re-encrypts nothing. The storage

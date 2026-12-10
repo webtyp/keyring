@@ -14,7 +14,7 @@ func ensureKeys() (js.Value, error) {
 		return cachedDEKHandle, nil
 	}
 
-	kekRec, err := getKEKRecord("device")
+	kekRec, err := getKEKRecord(recordDevice)
 	if err == nil && kekRec.Key.Truthy() && len(kekRec.WrappedDEK) > 0 {
 		dek, err := unwrapDEK(kekRec.WrappedDEK, kekRec.Key, false)
 		if err == nil {
@@ -36,25 +36,11 @@ func ensureKeys() (js.Value, error) {
 		return js.Undefined(), keyring.Wrap("keyring/browser: generate device KEK", err)
 	}
 
-	genDEKOpts := jsObject.New()
-	genDEKOpts.Set("name", "AES-GCM")
-	genDEKOpts.Set("length", 256)
-	usagesDEK := js.Global().Get("Array").New("encrypt", "decrypt")
-
-	dekPromise := subtle.Call("generateKey", genDEKOpts, true, usagesDEK)
-	tempDEK, err := await.Promise(dekPromise)
+	wrappedDEK, err := newWrappedDEK(deviceKEK)
 	if err != nil {
-		return js.Undefined(), keyring.Wrap("keyring/browser: generate DEK", err)
+		return js.Undefined(), err
 	}
-
-	wrapPromise := subtle.Call("wrapKey", "raw", tempDEK, deviceKEK, "AES-KW")
-	wrappedAB, err := await.Promise(wrapPromise)
-	if err != nil {
-		return js.Undefined(), keyring.Wrap("keyring/browser: wrap DEK", err)
-	}
-
-	wrappedDEK := arrayBufferToSlice(wrappedAB)
-	if err := putKEKRecord("device", deviceKEK, wrappedDEK); err != nil {
+	if err := putKEKRecord(recordDevice, deviceKEK, wrappedDEK); err != nil {
 		return js.Undefined(), keyring.Wrap("keyring/browser: putKEKRecord", err)
 	}
 
@@ -109,4 +95,23 @@ func decryptAESGCM(dek js.Value, iv []byte, ciphertext []byte) ([]byte, error) {
 		return nil, keyring.ErrNotFound
 	}
 	return arrayBufferToSlice(plainAB), nil
+}
+
+// newWrappedDEK makes a new AES-GCM data key and returns it wrapped by kek: the raw key exists only inside this call,
+// as a temporarily extractable handle, and is never stored unwrapped.
+func newWrappedDEK(kek js.Value) ([]byte, error) {
+	subtle := getSubtle()
+	genDEKOpts := jsObject.New()
+	genDEKOpts.Set("name", "AES-GCM")
+	genDEKOpts.Set("length", 256)
+	usagesDEK := js.Global().Get("Array").New("encrypt", "decrypt")
+	tempDEK, err := await.Promise(subtle.Call("generateKey", genDEKOpts, true, usagesDEK))
+	if err != nil {
+		return nil, keyring.Wrap("keyring/browser: generate DEK", err)
+	}
+	wrappedAB, err := await.Promise(subtle.Call("wrapKey", "raw", tempDEK, kek, "AES-KW"))
+	if err != nil {
+		return nil, keyring.Wrap("keyring/browser: wrap DEK", err)
+	}
+	return arrayBufferToSlice(wrappedAB), nil
 }
