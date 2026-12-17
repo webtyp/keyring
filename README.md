@@ -40,9 +40,9 @@ from the module's keyring (`auto.OpenForModule`).
 A browser application does **not** import `auto` — it knows where it runs:
 
 ```go
-import "webtyp.com/keyring/browser"
+import "webtyp.com/keyring/frontend"
 
-kr := keyring.OpenKeyring("my-app", browser.New())
+kr := keyring.OpenKeyring("my-app", frontend.New())
 ```
 
 ### The browser backend
@@ -58,9 +58,10 @@ wrapped by one or more key-encryption keys:
 
 #### Sealing bytes for one person
 
-One data key per name, wrapped by the device KEK; `DestroySealer` makes everything that key sealed unreadable.
+One data key per name, wrapped by the device KEK; `HasSealer` checks if the key exists and `DestroySealer` makes everything that key sealed unreadable.
 
 ```go
+ok, err := browser.HasSealer("mjosefa-cms-" + userID)
 s, err := browser.OpenSealer("mjosefa-cms-" + userID)
 sealed, err := s.Seal([]byte("motivo de consulta"))
 plain, err := s.Open(sealed)

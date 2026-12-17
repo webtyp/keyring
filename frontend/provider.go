@@ -1,6 +1,6 @@
-//go:build wasm
-
-package browser
+// Package frontend is the keyring of a browser: secrets and the device's sealer kept in IndexedDB under keys that
+// WebCrypto generates and never exports. Browser only (syscall/js).
+package frontend
 
 import (
 	"syscall/js"
@@ -42,7 +42,7 @@ func (p *Provider) Set(service, key, value string) error {
 	}
 	dek, err := ensureKeys()
 	if err != nil {
-		return keyring.Wrap("keyring/browser: ensureKeys", err)
+		return keyring.Wrap("keyring/frontend: ensureKeys", err)
 	}
 
 	ivBytes := make([]byte, 12)
@@ -50,12 +50,12 @@ func (p *Provider) Set(service, key, value string) error {
 
 	ciphertext, err := encryptAESGCM(dek, ivBytes, []byte(value))
 	if err != nil {
-		return keyring.Wrap("keyring/browser: encrypt", err)
+		return keyring.Wrap("keyring/frontend: encrypt", err)
 	}
 
 	recordID := secretID(service, key)
 	if err := putSecretRecord(recordID, ivBytes, ciphertext); err != nil {
-		return keyring.Wrap("keyring/browser: putSecretRecord", err)
+		return keyring.Wrap("keyring/frontend: putSecretRecord", err)
 	}
 	return nil
 }
@@ -66,7 +66,7 @@ func (p *Provider) Get(service, key string) (string, error) {
 	}
 	dek, err := ensureKeys()
 	if err != nil {
-		return "", keyring.Wrap("keyring/browser: ensureKeys", err)
+		return "", keyring.Wrap("keyring/frontend: ensureKeys", err)
 	}
 
 	recordID := secretID(service, key)
@@ -77,7 +77,7 @@ func (p *Provider) Get(service, key string) (string, error) {
 
 	plaintext, err := decryptAESGCM(dek, rec.iv, rec.data)
 	if err != nil {
-		return "", keyring.Wrap("keyring/browser: decrypt", err)
+		return "", keyring.Wrap("keyring/frontend: decrypt", err)
 	}
 	return string(plaintext), nil
 }

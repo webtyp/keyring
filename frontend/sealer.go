@@ -1,6 +1,4 @@
-//go:build wasm
-
-package browser
+package frontend
 
 import (
 	"syscall/js"
@@ -33,27 +31,31 @@ func OpenSealer(name string) (*Sealer, error) {
 		return nil, err
 	}
 	if _, err := ensureKeys(); err != nil { // creates the device KEK on first use
-		return nil, keyring.Wrap("keyring/browser: ensureKeys", err)
+		return nil, keyring.Wrap("keyring/frontend: ensureKeys", err)
 	}
 	device, err := getKEKRecord(recordDevice)
 	if err != nil {
-		return nil, keyring.Wrap("keyring/browser: device key", err)
+		return nil, keyring.Wrap("keyring/frontend: device key", err)
 	}
 	id := recordSealer + name
 	rec, err := getKEKRecord(id)
-	if err != nil {
+	switch {
+	case err == nil:
+	case err == keyring.ErrNotFound:
 		wrapped, err := newWrappedDEK(device.Key)
 		if err != nil {
 			return nil, err
 		}
 		if err := putKEKRecord(id, js.Undefined(), wrapped); err != nil {
-			return nil, keyring.Wrap("keyring/browser: store sealer key", err)
+			return nil, keyring.Wrap("keyring/frontend: store sealer key", err)
 		}
 		rec = &KEKRecord{ID: id, WrappedDEK: wrapped}
+	default:
+		return nil, keyring.Wrap("keyring/frontend: sealer key", err)
 	}
 	dek, err := unwrapDEK(rec.WrappedDEK, device.Key, false)
 	if err != nil {
-		return nil, keyring.Wrap("keyring/browser: unwrap sealer key", err)
+		return nil, keyring.Wrap("keyring/frontend: unwrap sealer key", err)
 	}
 	return &Sealer{dek: dek}, nil
 }
@@ -64,7 +66,7 @@ func (s *Sealer) Seal(plain []byte) ([]byte, error) {
 	jsCrypto.Call("getRandomValues", sliceToUint8Array(iv))
 	ct, err := encryptAESGCM(s.dek, iv, plain)
 	if err != nil {
-		return nil, keyring.Wrap("keyring/browser: seal", err)
+		return nil, keyring.Wrap("keyring/frontend: seal", err)
 	}
 	return append(iv, ct...), nil
 }
@@ -93,4 +95,24 @@ func DestroySealer(name string) error {
 		return err
 	}
 	return deleteKEKRecord(recordSealer + name)
+}
+
+// HasSealer reports whether this browser keeps the key of the sealer called name.
+//
+//	ok, err := browser.HasSealer("mjosefa-cms-" + userID)
+func HasSealer(name string) (bool, error) {
+	if name == "" {
+		return false, ErrSealerName
+	}
+	if err := checkAvailable(); err != nil {
+		return false, err
+	}
+	_, err := getKEKRecord(recordSealer + name)
+	switch {
+	case err == nil:
+		return true, nil
+	case err == keyring.ErrNotFound:
+		return false, nil
+	}
+	return false, err
 }

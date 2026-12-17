@@ -1,6 +1,4 @@
-//go:build wasm
-
-package browser
+package frontend
 
 import (
 	"syscall/js"
@@ -47,7 +45,7 @@ func openDB() (js.Value, error) {
 
 	db, err := await.Request(req)
 	if err != nil {
-		return js.Undefined(), keyring.Wrap("keyring/browser: openDB", err)
+		return js.Undefined(), keyring.Wrap("keyring/frontend: openDB", err)
 	}
 	cachedDB = db
 	return db, nil
@@ -182,7 +180,10 @@ func getKEKRecord(id string) (*KEKRecord, error) {
 	req := store.Call("get", id)
 
 	res, err := await.Request(req)
-	if err != nil || !res.Truthy() {
+	if err != nil {
+		return nil, keyring.Wrap("keyring/frontend: read key record", err)
+	}
+	if !res.Truthy() {
 		return nil, keyring.ErrNotFound
 	}
 

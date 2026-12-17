@@ -1,12 +1,11 @@
-//go:build wasm
-
-package browser
+package frontend
 
 import (
 	"syscall/js"
 
 	"webtyp.com/await"
 	"webtyp.com/webauthn"
+	webauthnfrontend "webtyp.com/webauthn/frontend"
 )
 
 // prfSaltBytes is the fixed input to the authenticator's PRF, and it is what
@@ -56,7 +55,7 @@ func RevokePasskey() error {
 // It blocks and MUST be called from a goroutine started by a user-gesture
 // handler. Returns ErrPasskeyUnsupported when the authenticator has no prf.
 func EnrollPasskey(opts EnrollOptions) error {
-	if !webauthn.Available() {
+	if !webauthnfrontend.Available() {
 		return ErrPasskeyUnsupported
 	}
 
@@ -66,7 +65,7 @@ func EnrollPasskey(opts EnrollOptions) error {
 		return err
 	}
 
-	cred, err := webauthn.Create(webauthn.CreateOptions{
+	cred, err := webauthnfrontend.Ceremonies{}.Create(webauthn.CreateOptions{
 		RPID:             opts.RPID,
 		RPName:           opts.RPName,
 		UserID:           randomBytes(32),
@@ -137,7 +136,7 @@ func UnlockWithPasskey() error {
 	if err != nil || rec == nil || len(rec.HKDFSalt) == 0 || len(rec.CredentialID) == 0 {
 		return ErrPasskeyNotEnrolled
 	}
-	if !webauthn.Available() {
+	if !webauthnfrontend.Available() {
 		return ErrPasskeyUnsupported
 	}
 
@@ -162,7 +161,7 @@ func UnlockWithPasskey() error {
 // evaluatePRF asks the authenticator for the 32 deterministic bytes bound to
 // this credential and prfSaltBytes, released only after user verification.
 func evaluatePRF(rpID string, credentialID []byte) ([]byte, error) {
-	assertion, err := webauthn.Get(webauthn.GetOptions{
+	assertion, err := webauthnfrontend.Ceremonies{}.Get(webauthn.GetOptions{
 		RPID:             rpID,
 		Challenge:        randomBytes(32),
 		AllowCredentials: [][]byte{credentialID},

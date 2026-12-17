@@ -2,7 +2,7 @@
 //
 // It exists for multiplatform CLIs that just want "whatever this machine has".
 // Code that knows its environment should skip it and inject the backend
-// directly — a browser application imports keyring/browser, not this package.
+// directly — a browser application imports keyring/frontend, not this package.
 package auto
 
 import "webtyp.com/keyring"

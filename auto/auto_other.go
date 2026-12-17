@@ -1,4 +1,4 @@
-//go:build !linux && !darwin && !windows && !wasm
+//go:build !linux && !darwin && !windows
 
 package auto
 

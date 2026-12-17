@@ -27,3 +27,5 @@
 | [TestSealer_DestroyedCannotOpen](../tests/sealer_wasm_test.go) | destroying a sealer deletes its key; a new sealer of the same name cannot open old data |
 | [TestSealer_NameRequired](../tests/sealer_wasm_test.go) | OpenSealer and DestroySealer require a non-empty name |
 | [TestSealer_ShortValue](../tests/sealer_wasm_test.go) | opening a value shorter than nonce + tag fails with ErrSealedShort |
+| [TestSealer_HasSealerAfterOpenAndDestroy](../tests/sealer_wasm_test.go) | HasSealer reports false before OpenSealer, true after, false after DestroySealer |
+| [TestSealer_HasSealerRequiresName](../tests/sealer_wasm_test.go) | HasSealer requires a non-empty name |
