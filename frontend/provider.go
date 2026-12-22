@@ -3,7 +3,7 @@
 package frontend
 
 import (
-	"syscall/js"
+	"webtyp.com/js"
 
 	"webtyp.com/keyring"
 )
