@@ -1,5 +1,10 @@
 package keyring
 
+// PersonalService is the namespace of the person's own secrets, shared by every
+// webtyp tool and project (their Cloudflare bootstrap token, the release signing key).
+// Example: kr := auto.OpenKeyring(keyring.PersonalService)
+const PersonalService = "webtyp"
+
 // Keyring provides scoped credential storage through an injected backend.
 // The service name is a namespace: the same key under different services never
 // collides, so one process can hold secrets for several apps.
