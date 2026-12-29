@@ -30,7 +30,7 @@ func (p *Provider) getService() (*SecretService, error) {
 func (p *Provider) Set(service, user, password string) error {
 	svc, err := p.getService()
 	if err != nil {
-		return keyring.Wrap("keyring/linux: NewSecretService", err)
+		return cannotConnect(err)
 	}
 	if p.conn == nil {
 		defer svc.CloseConn()
@@ -38,7 +38,7 @@ func (p *Provider) Set(service, user, password string) error {
 
 	session, err := svc.OpenSession()
 	if err != nil {
-		return keyring.Wrap("keyring/linux: OpenSession", err)
+		return failed("OpenSession", err)
 	}
 	defer svc.Close(session)
 
@@ -51,12 +51,12 @@ func (p *Provider) Set(service, user, password string) error {
 	collection := svc.GetLoginCollection()
 
 	if err := svc.Unlock(collection.Path()); err != nil {
-		return keyring.Wrap("keyring/linux: Unlock collection", err)
+		return failed("Unlock collection", err)
 	}
 
 	label := fmt.Sprintf("Password for '%s' on '%s'", user, service)
 	if err := svc.CreateItem(collection, label, attributes, secret); err != nil {
-		return keyring.Wrap("keyring/linux: CreateItem", err)
+		return failed("CreateItem", err)
 	}
 
 	return nil
@@ -65,7 +65,7 @@ func (p *Provider) Set(service, user, password string) error {
 func (p *Provider) Get(service, user string) (string, error) {
 	svc, err := p.getService()
 	if err != nil {
-		return "", keyring.Wrap("keyring/linux: NewSecretService", err)
+		return "", cannotConnect(err)
 	}
 	if p.conn == nil {
 		defer svc.CloseConn()
@@ -78,17 +78,17 @@ func (p *Provider) Get(service, user string) (string, error) {
 
 	session, err := svc.OpenSession()
 	if err != nil {
-		return "", keyring.Wrap("keyring/linux: OpenSession", err)
+		return "", failed("OpenSession", err)
 	}
 	defer svc.Close(session)
 
 	if err := svc.Unlock(itemPath); err != nil {
-		return "", keyring.Wrap("keyring/linux: Unlock item", err)
+		return "", failed("Unlock item", err)
 	}
 
 	secret, err := svc.GetSecret(itemPath, session.Path())
 	if err != nil {
-		return "", keyring.Wrap("keyring/linux: GetSecret", err)
+		return "", failed("GetSecret", err)
 	}
 
 	return string(secret.Value), nil
@@ -97,7 +97,7 @@ func (p *Provider) Get(service, user string) (string, error) {
 func (p *Provider) Delete(service, user string) error {
 	svc, err := p.getService()
 	if err != nil {
-		return keyring.Wrap("keyring/linux: NewSecretService", err)
+		return cannotConnect(err)
 	}
 	if p.conn == nil {
 		defer svc.CloseConn()
@@ -109,7 +109,7 @@ func (p *Provider) Delete(service, user string) error {
 	}
 
 	if err := svc.Delete(itemPath); err != nil {
-		return keyring.Wrap("keyring/linux: Delete", err)
+		return failed("Delete", err)
 	}
 	return nil
 }
@@ -121,7 +121,7 @@ func (p *Provider) DeleteAll(service string) error {
 
 	svc, err := p.getService()
 	if err != nil {
-		return keyring.Wrap("keyring/linux: NewSecretService", err)
+		return cannotConnect(err)
 	}
 	if p.conn == nil {
 		defer svc.CloseConn()
@@ -137,7 +137,7 @@ func (p *Provider) DeleteAll(service string) error {
 
 	for _, itemPath := range items {
 		if err := svc.Delete(itemPath); err != nil {
-			return keyring.Wrap("keyring/linux: DeleteAll", err)
+			return failed("DeleteAll", err)
 		}
 	}
 	return nil
@@ -152,12 +152,12 @@ func (p *Provider) findItem(svc *SecretService, service, user string) (ObjectPat
 	}
 
 	if err := svc.Unlock(collection.Path()); err != nil {
-		return "", keyring.Wrap("keyring/linux: Unlock collection", err)
+		return "", failed("Unlock collection", err)
 	}
 
 	results, err := svc.SearchItems(collection, search)
 	if err != nil {
-		return "", keyring.Wrap("keyring/linux: SearchItems", err)
+		return "", failed("SearchItems", err)
 	}
 
 	if len(results) == 0 {
@@ -175,12 +175,12 @@ func (p *Provider) findServiceItems(svc *SecretService, service string) ([]Objec
 	}
 
 	if err := svc.Unlock(collection.Path()); err != nil {
-		return nil, keyring.Wrap("keyring/linux: Unlock collection", err)
+		return nil, failed("Unlock collection", err)
 	}
 
 	results, err := svc.SearchItems(collection, search)
 	if err != nil {
-		return nil, keyring.Wrap("keyring/linux: SearchItems", err)
+		return nil, failed("SearchItems", err)
 	}
 
 	if len(results) == 0 {

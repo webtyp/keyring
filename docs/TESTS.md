@@ -14,6 +14,7 @@
 | [TestConformanceMem](../tests/keyring_test.go) | in-memory backend passes conformance |
 | [TestEnsureNeverRunsWhenProbeSucceeds](../tests/keyring_test.go) | ensure never runs when probe succeeds |
 | [TestEnsureRunsWhenProbeFails](../tests/keyring_test.go) | ensure runs when probe fails |
+| [TestMachineWithoutCredentialStoreIsUnavailable](../linux/unavailable_test.go) | on a D-Bus without the secrets service (a CI runner) or that does not answer, every call says ErrUnavailable |
 | [TestFallback](../tests/keyring_test.go) | fallback behavior |
 | [TestIndependentProviders](../tests/keyring_test.go) | independent providers do not share state |
 | [TestNilProvider](../tests/keyring_test.go) | nil provider is rejected |
