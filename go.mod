@@ -3,7 +3,7 @@ module webtyp.com/keyring
 go 1.26.8
 
 require (
-	webtyp.com/await v0.1.3
+	webtyp.com/await v0.1.4
 	webtyp.com/dbus v0.1.1
 	webtyp.com/js v0.1.15
 	webtyp.com/webauthn v0.1.36
